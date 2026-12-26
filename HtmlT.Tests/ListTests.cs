@@ -55,8 +55,22 @@ public class ListTests
         Console.WriteLine(page.Value);
         switch (page)
         {
-            case string str:  Assert.Equal(Expectation, str); break;
+            case string str: Assert.Equal(Expectation, str); break;
             case TokenizerError error: Assert.Fail($"Tokenizer error: {error}"); break;
         }
+        Test(default);
+    }
+
+    private static void Test(A a)
+    {
+        switch (a)
+        {
+            case B: Console.WriteLine("B"); break;
+            case C: Console.WriteLine("C"); break;
+        };
     }
 }
+
+readonly union A(B, C);
+public record B();
+public record C();
