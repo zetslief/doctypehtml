@@ -2,28 +2,26 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DoctypeHtml.Parser;
 
-public readonly union Result<T, E>(T, E, EmptyUnionError)
+public readonly union Result<T, E>(T, E)
 {
     public Result<U, E> Map<U>(Func<T, U> func) => this switch
     {
         T value => func(value),
         E error => error,
-        EmptyUnionError empty => empty,
-        null => new EmptyUnionError(typeof(Result<,>)),
+        null => throw new InvalidOperationException($"Union {typeof(Result<T, E>)} has no value. It was likely created via default. Hopefully would be fixed in next .net versions."),
     };
 
-    public bool Try([NotNullWhen(true)] out T? value, [NotNullWhen(false)] out Either<E, EmptyUnionError>? error)
+    public bool Try([NotNullWhen(true)] out T? value, [NotNullWhen(false)] out E? error)
     {
         switch (this)
         {
-            case T v: value = v; error = null; return true;
+            case T v: value = v; error = default; return true;
             case E e: value = default; error = e; return false;
-            case EmptyUnionError empty: value = default; error = empty; return false;
-            case null: value = default; error = new EmptyUnionError(typeof(Result<T, E>)); return false;
+            case null: throw new InvalidOperationException($"Union {typeof(Result<T, E>)} has no value. It was likely created via default. Hopefully would be fixed in next .net versions.");
         }
     }
 
-    public bool TryError([NotNullWhen(false)] out T? value, [NotNullWhen(true)] out Either<E, EmptyUnionError>? error)
+    public bool TryError([NotNullWhen(false)] out T? value, [NotNullWhen(true)] out E? error)
         => !Try(out value, out error);
 }
 
