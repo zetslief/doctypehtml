@@ -1,3 +1,5 @@
+using DoctypeHtml.Parser;
+
 namespace HtmlT.Tests;
 
 public class BasicTests
@@ -43,7 +45,10 @@ public class BasicTests
             .Build();
         var htmlTemplate = new HtmlTemplate();
         var page = htmlTemplate.Render(rootComponent);
-        Console.WriteLine(page);
-        Assert.Equal(Expectation, page);
+        switch (page)
+        {
+            case string str:  Assert.Equal(Expectation, str); break;
+            case TokenizerError error: Assert.Fail($"Tokenizer error: {error}"); break;
+        }
     }
 }

@@ -15,32 +15,48 @@ public record ListComponent(IEnumerable<HtmlComponent> Components);
 
 public sealed class HtmlTemplate()
 {
-    public string Render(Component page)
+    public Result<string, TokenizerError> Render(Component page)
     {
         var output = new StringBuilder(1000);
+        Result<Ok, TokenizerError> result = Ok.EndOfContent();
+        TokenizerError? emitError = null;
         switch (page)
         {
-            case HtmlComponent html: Tokenizer.Run(html.Content.AsMemory(), t => output.Append(TokenToString(html, t))); break;
+            case HtmlComponent html: result = Tokenizer.Run(html.Content.AsMemory(), t =>
+            {
+                var stringOrError = TokenToString(html, t);
+                switch (stringOrError)
+                {
+                    case string str: output.Append(str); break;
+                    case TokenizerError error: emitError = error; break;
+                }
+            }); break;
             case CssComponent css: output.Append($"<style>{css.Content}</style>"); break;
             case JsComponent js: output.Append($"<script>{js.Content}</script>"); break;
             case TextComponent text: output.Append(text.Content); break;
-            case ListComponent list: foreach (var item in list.Components) output.Append(Render(item)); break;
+            case ListComponent list: foreach (var item in list.Components)
+                output.Append(Render(item)); break;
         }
-        return output.ToString();
+        return emitError.HasValue ? emitError.Value
+            : result switch
+            {
+                TokenizerError error => error,
+                var other => output.ToString(),
+            };
     }
 
-    private string TokenToString(HtmlComponent html, Token token) => token switch
+    private Result<string, TokenizerError> TokenToString(HtmlComponent html, Token token) => token switch
     {
         DoctypeToken doctype => $"<!DOCTYPE {doctype.Name}>",
         StartTagToken startTag => startTag.SelfClosing ? SelfClosingTagToString(html, startTag) : OpenTagToString(html, startTag),
         EndTagToken endTag => $"</{endTag.Name}>",
         CharacterToken character => $"{character.Character}",
         CommentToken comment => $"<!--{comment.Data}-->",
-        EndOfFileToken _ => Environment.NewLine,
+        EndOfFileToken _ => string.Empty,
         var unknown => throw new NotImplementedException($"Token is not supported: {unknown}"),
     };
 
-    private string SelfClosingTagToString(HtmlComponent component, StartTagToken token)
+    private Result<string, TokenizerError> SelfClosingTagToString(HtmlComponent component, StartTagToken token)
         => component.Children.TryGetValue(token.Name, out var found) ? Render(found) : OpenTagToString(component, token);
 
     private static string OpenTagToString(HtmlComponent component, StartTagToken token)

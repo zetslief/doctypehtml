@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace DoctypeHtml.Parser;
 
-internal class Context(ReadOnlyMemory<char> content, Action<Token> emitCallback)
+public class Context(ReadOnlyMemory<char> content, Action<Token> emitCallback)
 {
     private readonly ReadOnlyMemory<char> _content = content;
     private readonly Action<Token> _onEmit = emitCallback;

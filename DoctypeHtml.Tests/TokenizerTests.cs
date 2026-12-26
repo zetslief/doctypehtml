@@ -17,13 +17,15 @@ public class TokenizerTests
     {
         var content = File.ReadAllText($"./TestData/{file}");
         var firstPass = new StringBuilder(content.Length);
-        Tokenizer.Run(content.AsMemory(), TokenPrinter(m => firstPass.Append(m)));
-        var firstResult = firstPass.ToString();
+        var firstResult = Tokenizer.Run(content.AsMemory(), TokenPrinter(m => firstPass.Append(m)));
+        Assert.True(firstResult is Ok and EndOfContent);
+        var firstResultString = firstPass.ToString();
         var secondPass = new StringBuilder(firstPass.Length);
-        Tokenizer.Run(firstResult.AsMemory(), TokenPrinter(m => secondPass.Append(m)));
-        var secondResult = secondPass.ToString();
-        Console.WriteLine(firstResult);
-        Assert.Equal(firstResult, secondResult);
+        var secondResult = Tokenizer.Run(firstResultString.AsMemory(), TokenPrinter(m => secondPass.Append(m)));
+        Assert.True(secondResult is Ok and EndOfContent);
+        var secondResultString = secondPass.ToString();
+        Console.WriteLine(firstResultString);
+        Assert.Equal(firstResultString, secondResultString);
     }
 
     private static Action<Token> TokenPrinter(Action<string> write) => (token) =>
@@ -42,7 +44,7 @@ public class TokenizerTests
             EndTagToken end => $"</{end.Name}>",
             CommentToken comment => $"<!--{comment.Data}-->",
             CharacterToken character => $"{character.Character}",
-            EndOfFileToken _ => Environment.NewLine,
+            EndOfFileToken _ => string.Empty,
             var other => throw new NotImplementedException($"Token Printer is not implemented for {other}."),
         });
     };

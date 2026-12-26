@@ -7,10 +7,7 @@ public interface IBuilder
     Token Build();
 }
 
-public readonly union Token(DoctypeToken, StartTagToken, CommentToken, EndTagToken, CharacterToken, EndOfFileToken)
-{
-    internal static EndOfFileToken CreateEndOfFileToken() => new();
-}
+public readonly union Token(DoctypeToken, StartTagToken, CommentToken, EndTagToken, CharacterToken, EndOfFileToken);
 
 public record DoctypeToken(string Name)
 {
