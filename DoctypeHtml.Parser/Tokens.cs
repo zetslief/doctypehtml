@@ -7,30 +7,25 @@ public interface IBuilder
     Token Build();
 }
 
-public interface IBuilder<T> : IBuilder where T : Token
-{
-    new T Build();
-    Token IBuilder.Build() => Build();
-}
-
-public abstract record Token()
+public readonly union Token(DoctypeToken, StartTagToken, CommentToken, EndTagToken, CharacterToken, EndOfFileToken)
 {
     internal static EndOfFileToken CreateEndOfFileToken() => new();
 }
 
-public record DoctypeToken(string Name) : Token
+public record DoctypeToken(string Name)
 {
-    public sealed class Builder : IBuilder<DoctypeToken>
+    public sealed class Builder : IBuilder
     {
         private StringBuilder NameBuilder => field ??= new();
         public Builder AppendToName(char @char) { NameBuilder.Append(@char); return this; }
         public DoctypeToken Build() => new(NameBuilder.ToString());
+        Token IBuilder.Build() => Build();
     }
 }
 
-public record StartTagToken(string Name, bool SelfClosing, List<(string Name, string? Value)> Attributes) : Token
+public record StartTagToken(string Name, bool SelfClosing, List<(string Name, string? Value)> Attributes)
 {
-    public sealed class Builder : IBuilder<StartTagToken>
+    public sealed class Builder : IBuilder
     {
         private StringBuilder NameBuilder => field ??= new();
         private (string Name, string? Value)? _attribute = null;
@@ -66,28 +61,32 @@ public record StartTagToken(string Name, bool SelfClosing, List<(string Name, st
             if (_attribute.HasValue) _attributes.Add((_attribute.Value.Name, _attribute.Value.Value));
             return new(NameBuilder.ToString(), SelfClosing, _attributes);
         }
+
+        Token IBuilder.Build() => Build();
     }
 }
 
-public record CommentToken(string Data) : Token
+public record CommentToken(string Data)
 {
-    public sealed class Builder() : IBuilder<CommentToken>
+    public sealed class Builder() : IBuilder
     {
         public StringBuilder Data { get; set; } = new();
 
         public CommentToken Build() => new(Data.ToString());
+        Token IBuilder.Build() => Build();
     }
 }
 
-public record EndTagToken(string Name) : Token
+public record EndTagToken(string Name)
 {
-    public sealed class Builder : IBuilder<EndTagToken>
+    public sealed class Builder : IBuilder
     {
         private StringBuilder NameBuilder => field ??= new();
         public Builder AppendToName(char @char) { NameBuilder.Append(@char); return this; }
         public EndTagToken Build() => new(NameBuilder.ToString());
+        Token IBuilder.Build() => Build();
     }
 }
 
-public record CharacterToken(char Character) : Token;
-public record EndOfFileToken : Token;
+public record CharacterToken(char Character);
+public record EndOfFileToken;
