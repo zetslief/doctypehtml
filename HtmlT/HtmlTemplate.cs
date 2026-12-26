@@ -1,45 +1,17 @@
 ﻿using System.Text;
-using System.Diagnostics;
 
 using DoctypeHtml.Parser;
 
 namespace HtmlT;
 
-public record struct Result<T, E>(T? Value, E? Error) where E : struct
-{
-    public static Result<T, E> Ok(T value) => new(value, default);
-    public static Result<T, E> Fail(E error) => new(default, error);
+public readonly union Component(HtmlComponent, CssComponent, JsComponent, TextComponent, ListComponent);
 
-    public readonly bool IsError => Error.HasValue;
-}
+public record HtmlComponent(string Content, Dictionary<string, Component> Children, Dictionary<string, string> DataSlots);
+public record CssComponent(string Content);
+public record JsComponent(string Content);
 
-public static class ResultExtensions
-{
-    extension<T, E>(Result<T, E> result) where E: struct
-    {
-        public Result<T, E> ThenTry(Func<T, Result<T, E>> then)
-        {
-            if (result.IsError) return result;
-            Debug.Assert(result.Value is not null);
-            return then(result.Value);
-        }
-
-        public Result<NT, E> FailAs<NT>() => new(default, result.Error);
-    }
-}
-
-public enum IOError
-{
-    FileNotFound
-}
-
-public abstract record Component;
-public record HtmlComponent(string Content, Dictionary<string, Component> Children, Dictionary<string, string> DataSlots) : Component;
-public record CssComponent(string Content) : Component();
-public record JsComponent(string Content) : Component;
-
-public record TextComponent(string Content) : Component; 
-public record ListComponent(IEnumerable<HtmlComponent> Components) : Component;
+public record TextComponent(string Content);
+public record ListComponent(IEnumerable<HtmlComponent> Components);
 
 public sealed class HtmlTemplate()
 {
@@ -52,9 +24,7 @@ public sealed class HtmlTemplate()
             case CssComponent css: output.Append($"<style>{css.Content}</style>"); break;
             case JsComponent js: output.Append($"<script>{js.Content}</script>"); break;
             case TextComponent text: output.Append(text.Content); break;
-            case ListComponent list: foreach (var item in list.Components) output.Append(Render(item));
-                break;
-            default: throw new NotImplementedException($"{page.GetType()} is not supported. Component: {page}");
+            case ListComponent list: foreach (var item in list.Components) output.Append(Render(item)); break;
         }
         return output.ToString();
     }
@@ -108,7 +78,7 @@ public class ComponentBuilder(Component initialComponent)
     public static HtmlComponentBuilder FromHtml(string content) => new(new HtmlComponent(content, [], []));
     public static ComponentBuilder FromCss(params IEnumerable<string> styles) => new(new CssComponent(string.Join('\n', styles)));
     public static ComponentBuilder FromJs(params IEnumerable<string> scripts) => new(new JsComponent(string.Join('\n', scripts)));
-    
+
     public static TextComponent Text(string content) => new(content);
     public static ListComponent List(IEnumerable<HtmlComponent> components) => new(components);
 
