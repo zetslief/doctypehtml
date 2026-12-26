@@ -34,8 +34,16 @@ public sealed class HtmlTemplate()
             case CssComponent css: output.Append($"<style>{css.Content}</style>"); break;
             case JsComponent js: output.Append($"<script>{js.Content}</script>"); break;
             case TextComponent text: output.Append(text.Content); break;
-            case ListComponent list: foreach (var item in list.Components)
-                output.Append(Render(item)); break;
+            case ListComponent list:
+                foreach (var item in list.Components)
+                {
+                    switch (Render(item))
+                    {
+                        case string str:  output.Append(str); break;
+                        case TokenizerError error: result = error; break;
+                    }
+                }
+                break;
         }
         return emitError.HasValue ? emitError.Value
             : result switch
@@ -96,7 +104,7 @@ public class ComponentBuilder(Component initialComponent)
     public static ComponentBuilder FromJs(params IEnumerable<string> scripts) => new(new JsComponent(string.Join('\n', scripts)));
 
     public static TextComponent Text(string content) => new(content);
-    public static ListComponent List(IEnumerable<HtmlComponent> components) => new(components);
+    public static ListComponent List(IEnumerable<HtmlComponentBuilder> components) => new(components.Select(c => c.Build()));
 
     public Component Build() => _component;
 }
